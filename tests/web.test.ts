@@ -7,7 +7,7 @@ import { Store } from '../src/store.ts';
 import { createI18n, hasParamText } from '../src/i18n.ts';
 import { PRESETS, CATEGORIES } from '../src/presets.ts';
 import { toBase64Url, fromBase64Url, patchToHash, encodeHash, decodeHash, shareUrl } from '../src/share.ts';
-import { formatValue } from '../src/format.ts';
+import { formatValue, parseValue } from '../src/format.ts';
 import { lessonSteps, lessonStart, applyTarget, isDone, stepOfParam } from '../src/lesson.ts';
 import type { AudioMessage } from '../src/engine/types.ts';
 import type { PatchJSON } from '../src/patch-json.ts';
@@ -385,6 +385,58 @@ test('value formatting', async () => {
   assert.equal(f('comp.ratio', 4), '4:1');
   assert.equal(f('filter.on', 1), 'ON');
   assert.equal(f('filter.type', 2), 'LP24');
+});
+
+test('value parsing matches displayed units and handles suffixes', async () => {
+  const { store } = await makeStore();
+  const parse = (key: string, text: string, currentPlain?: number) => {
+    const p = store.def(store.idx(key));
+    return parseValue(p, text, currentPlain ?? p.def);
+  };
+  // Hz / kHz (including from 20 kHz default)
+  assert.equal(parse('filter.cutoff', '300', 20000), 300);
+  assert.equal(parse('filter.cutoff', '300 Hz', 20000), 300);
+  assert.equal(parse('filter.cutoff', '1.8k', 440), 1800);
+  assert.equal(parse('filter.cutoff', '1.8 kHz', 440), 1800);
+  assert.equal(parse('filter.cutoff', '1.8', 20000), 1800);
+  assert.equal(parse('filter.cutoff', '１．８ｋ', 440), 1800);
+  assert.equal(parse('freqshift.shift', '-50', 100), -50);
+  assert.equal(parse('freqshift.shift', '1.5k', 100), 1500);
+  assert.equal(parse('freqshift.shift', '2.5', 100), 2.5);
+  // s / ms (inferred from displayed unit or range)
+  assert.equal(parse('env1.decay', '450', 0.3), 0.45);
+  assert.equal(parse('env1.decay', '450', 1.5), 0.45);
+  assert.equal(parse('env1.decay', '450 ms', 1.5), 0.45);
+  assert.equal(parse('env1.decay', '1.5s', 0.015), 1.5);
+  assert.equal(parse('env1.decay', '2.5', 1.5), 2.5);
+  assert.equal(parse('env1.attack', '2', 0.001), 0.002);
+  assert.equal(parse('env1.attack', '４５０ｍｓ', 0.001), 0.45);
+  // ms-native parameter
+  assert.equal(parse('chorus.delay1', '12 ms', 5), 12);
+  assert.equal(parse('chorus.delay1', '0.01s', 5), 10);
+  // %, curve, pan, ab, ratio, note
+  assert.equal(parse('oscA.level', '75%', 0.5), 0.75);
+  assert.equal(parse('oscA.level', '75', 0.5), 0.75);
+  assert.equal(parse('env1.decCurve', '+60', 0), 0.6);
+  assert.equal(parse('env1.decCurve', '-40', 0), -0.4);
+  assert.equal(parse('oscA.pan', 'C', 0.5), 0);
+  assert.equal(parse('oscA.pan', 'L50', 0), -0.5);
+  assert.equal(parse('oscA.pan', 'R25', 0), 0.25);
+  assert.equal(parse('oscA.pan', '-50', 0), -0.5);
+  assert.equal(parse('split.balance', '0', 0.2), 0.5);
+  assert.equal(parse('split.balance', '← 50', 0.5), 0.25);
+  assert.equal(parse('split.balance', '50 →', 0.5), 0.75);
+  assert.equal(parse('comp.ratio', '4:1', 2), 4);
+  assert.equal(parse('comp.ratio', '6', 2), 6);
+  assert.equal(parse('clip.root', 'C4', 60), 60);
+  assert.equal(parse('clip.root', 'F#3', 60), 54);
+  assert.equal(parse('clip.root', 'Bb2', 60), 46);
+  assert.equal(parse('clip.root', '48', 60), 48);
+  // Clamping & invalid input
+  assert.equal(parse('filter.cutoff', '999999', 440), 20000);
+  assert.equal(parse('filter.cutoff', 'abc', 440), null);
+  assert.equal(parse('filter.cutoff', '300 foo', 440), null);
+  assert.equal(parse('filter.on', '1', 0), null);
 });
 
 // --- Serum 2 export -------------------------------------------------------------

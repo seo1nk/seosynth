@@ -341,20 +341,6 @@ export class Mods {
     this.app.popover(anchor, body, { onClose: off });
   }
 
-  enterValue(i: number): void {
-    const { store, i18n } = this.app;
-    const p = store.def(i);
-    if (p.curve === 'bool' || p.curve === 'enum') return;
-    const shown = p.unit === '%' ? store.getPlain(i) * 100 : store.getPlain(i);
-    const text = window.prompt(`${i18n.paramTitle(p.key)}: ${i18n.t('menu.enter.prompt')}`, String(Number(shown.toPrecision(5))));
-    if (text === null) return;
-    const v = Number(String(text).replace(',', '.').replace(/[^0-9eE+\-.]/g, ''));
-    if (Number.isFinite(v)) {
-      store.setPlain(i, p.unit === '%' ? v / 100 : v);
-      store.commit();
-    }
-  }
-
   /** Every connection in the sound, in plain sentences. */
   matrixPanel(): void {
     const { store, i18n } = this.app;

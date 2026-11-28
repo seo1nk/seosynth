@@ -177,7 +177,6 @@ const UI: Record<string, Pair> = {
   'hint.modAmount': ['押すと、動かす量を変えたり外したりできます。', 'Press to change how far it moves, or to remove it.'],
   'menu.reset': ['初期値に戻す', 'Reset to default'],
   'menu.enter': ['数値で入力', 'Type a value'],
-  'menu.enter.prompt': ['新しい値', 'new value'],
 
   // Top bar
   'preset.title': ['音色を選ぶ', 'Choose a sound'],

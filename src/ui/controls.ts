@@ -1,7 +1,7 @@
 // Controls bound to engine parameters: slider, stepper, switch, menu.
 
 import { h, clamp, drag } from './dom.ts';
-import { formatValue } from '../format.ts';
+import { formatValue, parseValue } from '../format.ts';
 import { modColor } from '../theme.ts';
 import type { App } from '../app.ts';
 import type { ParamInfo } from '../engine/types.ts';
@@ -176,12 +176,84 @@ export function Slider(app: App, key: string, opts: SliderOptions = {}): HTMLEle
       store.commit();
     },
   });
+  let editing = false;
+  const startEdit = () => {
+    if (editing || opts.bare || p.curve === 'bool' || p.curve === 'enum') return;
+    editing = true;
+    const startPlain = store.getPlain(i);
+    const decimalOnly = p.min >= 0 && (p.unit === '%' || p.unit === 'bpm' || p.unit === '');
+    const input = h('input', {
+      type: 'text',
+      class: 'ctl-input',
+      value: formatValue(p, startPlain, i18n.option),
+      'aria-label': `${i18n.paramTitle(key)}: ${i18n.t('menu.enter')}`,
+      autocomplete: 'off',
+      autocorrect: 'off',
+      autocapitalize: 'none',
+      spellcheck: false,
+      enterkeyhint: 'done',
+      ...(decimalOnly ? { inputmode: 'decimal' } : {}),
+    });
+    const close = (refocus: boolean) => {
+      if (!editing) return;
+      editing = false;
+      input.replaceWith(valueEl);
+      render(store.get(i));
+      if (refocus) el.focus({ preventScroll: true });
+    };
+    const tryCommit = (refocus: boolean, keepOnError: boolean) => {
+      const raw = input.value.trim();
+      if (!raw) {
+        close(refocus);
+        return;
+      }
+      const parsed = parseValue(p, raw, startPlain);
+      if (parsed === null) {
+        if (keepOnError) {
+          input.setAttribute('aria-invalid', 'true');
+          input.select();
+          return;
+        }
+        close(refocus);
+        return;
+      }
+      store.setPlain(i, parsed);
+      store.commit();
+      close(refocus);
+    };
+    input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        tryCommit(true, true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        close(true);
+      }
+    });
+    input.addEventListener('blur', () => tryCommit(false, false));
+    valueEl.replaceWith(input);
+    input.focus({ preventScroll: true });
+    input.select();
+  };
+
   track.addEventListener('dblclick', () => {
     store.reset(i);
     store.commit();
   });
-  valueEl.addEventListener('click', () => app.mods.enterValue(i));
+  valueEl.addEventListener('click', (e) => {
+    e.stopPropagation();
+    startEdit();
+  });
   el.addEventListener('keydown', (e) => {
+    if (e.target !== el) return;
+    if (e.key === 'Enter' && !opts.bare) {
+      e.preventDefault();
+      startEdit();
+      return;
+    }
     const step = n ? 1 / n : e.shiftKey ? 0.002 : 0.02;
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') store.set(i, quant(store.get(i) + step));
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') store.set(i, quant(store.get(i) - step));

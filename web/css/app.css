@@ -896,14 +896,46 @@ p {
   color: var(--muted);
 }
 .ctl-value {
-  padding: 0;
+  padding: 1px 5px;
+  margin: -1px -5px;
   border: 0;
+  border-radius: 6px;
   background: none;
   font-size: 0.8125rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: text;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 3px;
+}
+.ctl-value:hover {
+  background: var(--well);
+  text-decoration-color: var(--muted);
+}
+.ctl-input {
+  width: 7.5em;
+  padding: 1px 6px;
+  margin: -2px -6px;
+  border-radius: 6px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.ctl-input[aria-invalid='true'] {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--paper));
+}
+@media (pointer: coarse) {
+  .ctl-input {
+    font-size: max(1rem, 0.8125rem);
+    width: 8em;
+    padding: 3px 8px;
+  }
 }
 .ctl-row {
   display: flex;
