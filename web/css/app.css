@@ -17,6 +17,7 @@
   --sound: #00a56a;
   --sound-soft: #bfe6d5;
   --on-sound: #082218;
+  --buff-ink: #ffffff;
   --danger: #d1263a;
   --shade: rgba(23, 42, 58, 0.16);
 
@@ -53,6 +54,7 @@
   --sound: #2fd08f;
   --sound-soft: #1d4a3b;
   --on-sound: #06170f;
+  --buff-ink: #06170f;
   --danger: #ff6b7a;
   --shade: rgba(0, 0, 0, 0.45);
   --mod-lfo1: #ff5cb0;
@@ -87,6 +89,7 @@
     --sound: #2fd08f;
     --sound-soft: #1d4a3b;
     --on-sound: #06170f;
+    --buff-ink: #06170f;
     --danger: #ff6b7a;
     --shade: rgba(0, 0, 0, 0.45);
     --mod-lfo1: #ff5cb0;
@@ -521,7 +524,7 @@ p {
 .node:hover {
   background: color-mix(in srgb, var(--paper) 94%, var(--ink));
 }
-.node[aria-pressed='true'],
+.node.selected,
 .mover[aria-pressed='true'] {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
@@ -532,6 +535,39 @@ p {
   justify-content: space-between;
   gap: 6px;
   min-height: 20px;
+}
+/* Stretched button covering the node card, kept as a sibling of the switch
+   so interactive controls are never nested. */
+.node-open {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  display: flex;
+  align-items: center;
+}
+@supports selector(:has(*)) {
+  .node-open:focus-visible {
+    outline: none;
+  }
+  .node:has(.node-open:focus-visible) {
+    outline: 2.5px solid var(--ink);
+    outline-offset: 2px;
+  }
+}
+.node-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+}
+.node .switch {
+  position: relative;
+  z-index: 2;
 }
 .node-name {
   font-weight: 700;
@@ -590,10 +626,18 @@ p {
   pointer-events: none;
 }
 .buff {
+  --wcag-y-threshold: 0.17913;
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--c);
-  color: #fff;
+  color: var(--buff-ink);
+  color: color(
+    from var(--c) xyz-d65
+    calc(max(0, sign(var(--wcag-y-threshold) - y)) * 0.9505)
+    max(0, sign(var(--wcag-y-threshold) - y))
+    calc(max(0, sign(var(--wcag-y-threshold) - y)) * 1.089)
+  );
+  color: contrast-color(var(--c));
   font-size: 0.6562rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1289,6 +1333,7 @@ input[type='range'] {
   min-height: 0;
   border: 0;
   border-radius: 7px;
+  pointer-events: none;
 }
 .io {
   display: flex;

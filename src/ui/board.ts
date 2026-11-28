@@ -202,31 +202,25 @@ export class Board {
 
   // --- nodes --------------------------------------------------------------------
 
-  #activate(el: HTMLElement, id: string): void {
-    el.addEventListener('click', (e) => {
-      if ((e.target as Element).closest('.switch')) return;
-      this.app.select(id);
-    });
-    el.addEventListener('keydown', (e) => {
-      if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
-      e.preventDefault();
-      this.app.select(id);
-    });
-  }
-
   #pathNode(id: string): HTMLElement {
     const { app } = this;
     const { store, i18n } = app;
+    const openBtn = h(
+      'button',
+      { type: 'button', class: 'node-open', 'aria-pressed': 'false', onclick: () => app.select(id) },
+      h('span', { class: 'node-name' }, i18n.nodeName(id)),
+    );
     const el = h(
       'div',
-      { class: `node ${nodeShape(id)}`, role: 'button', tabindex: 0, 'aria-pressed': 'false', dataset: { node: id } },
+      { class: `node ${nodeShape(id)}`, dataset: { node: id } },
       h('div', { class: 'buffs' }),
       h(
         'div',
         { class: 'node-head' },
-        h('span', { class: 'node-name' }, i18n.nodeName(id)),
+        openBtn,
         hasSwitch(store, id)
           ? Switch(app, `${id}.on`, {
+              label: i18n.paramTitle(`${id}.on`),
               hideLabel: true,
               class: 'small',
               // Effects join the end of the chain when switched on.
@@ -237,8 +231,7 @@ export class Board {
       ),
       app.scopes.add(taps(store, id).out, 'node-scope'),
     );
-    this.#activate(el, id);
-    app.help.attach(el, () => ({ title: i18n.nodeName(id), body: i18n.nodeRole(id) }));
+    app.help.attach(openBtn, () => ({ title: i18n.nodeName(id), body: i18n.nodeRole(id) }));
     return el;
   }
 
@@ -308,7 +301,12 @@ export class Board {
 
   setSelected(id: string | null): void {
     this.selected = id;
-    for (const el of this.content.querySelectorAll<HTMLElement>('[data-node]')) el.setAttribute('aria-pressed', String(el.dataset.node === id));
+    for (const el of this.content.querySelectorAll<HTMLElement>('[data-node]')) {
+      const selected = el.dataset.node === id;
+      const trigger = el.matches('button') ? el : el.querySelector<HTMLElement>('.node-open');
+      trigger?.setAttribute('aria-pressed', String(selected));
+      el.classList.toggle('selected', selected);
+    }
     // Opening a mover brings its own lines forward and fades the others.
     this.svg.classList.toggle('focus', this.tethers.some((t) => t.from === id));
     for (const t of this.tethers) t.path.classList.toggle('hot', t.from === id);
