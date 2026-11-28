@@ -321,6 +321,26 @@ export function Header(app: App): HTMLElement {
     nameEl,
     h('span', { class: 'caret', 'aria-hidden': 'true' }, '▾'),
   );
+  const stepCounts = new Map<number, number>();
+  const stepCount = (k: number): number => {
+    let n = stepCounts.get(k);
+    if (n === undefined) {
+      n = lessonSteps(PRESETS[k], store).length;
+      stepCounts.set(k, n);
+    }
+    return n;
+  };
+  const stepBadge = (k: number) => {
+    const n = stepCount(k);
+    if (!n) return null;
+    const guided = !!PRESETS[k].lesson;
+    return h(
+      'span',
+      { class: `sound-steps ${guided ? 'guided' : ''}`, title: guided ? t('lesson.guided') : null },
+      t('lesson.steps', { n }),
+    );
+  };
+
   function openSounds() {
     const close = popover(
       soundBtn,
@@ -338,14 +358,15 @@ export function Header(app: App): HTMLElement {
                     'button',
                     {
                       type: 'button',
-                      class: 'menu-item',
+                      class: 'menu-item sound-item',
                       'aria-current': String(k === app.presetIndex),
                       onclick: () => {
                         close();
                         app.loadPreset(k);
                       },
                     },
-                    presetTitle(p, i18n.lang),
+                    h('span', { class: 'sound-item-name' }, presetTitle(p, i18n.lang)),
+                    stepBadge(k),
                   )
                 : null,
             ),
@@ -365,6 +386,38 @@ export function Header(app: App): HTMLElement {
     listenLabel,
   );
   // --- learn: how the chosen sound is made, from the plain start --------------------
+  function openLearnMenu() {
+    const learnable = PRESETS.map((p, k) => ({ p, k, steps: stepCount(k) }))
+      .filter((x) => x.steps > 0)
+      .sort((a, b) => a.steps - b.steps || a.k - b.k);
+    const guided = learnable.filter((x) => !!x.p.lesson);
+    const more = learnable.filter((x) => !x.p.lesson);
+    const entry = ({ p, k, steps }: { p: (typeof PRESETS)[number]; k: number; steps: number }) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'menu-item sound-item',
+          onclick: () => {
+            close();
+            app.lesson.start(k);
+          },
+        },
+        h('span', { class: 'sound-item-name' }, presetTitle(p, i18n.lang)),
+        h('span', { class: `sound-steps ${p.lesson ? 'guided' : ''}` }, t('lesson.steps', { n: steps })),
+      );
+    const close = popover(
+      learnBtn,
+      h(
+        'div',
+        { class: 'menu learn-menu' },
+        h('div', { class: 'menu-title' }, t('lesson.pick.title')),
+        h('p', { class: 'learn-intro' }, t('lesson.pick.intro')),
+        guided.length ? [h('div', { class: 'menu-sub' }, t('lesson.pick.guided')), guided.map(entry)] : null,
+        more.length ? [h('div', { class: 'menu-sub' }, t('lesson.pick.more')), more.map(entry)] : null,
+      ),
+    );
+  }
   const learnBtn = h(
     'button',
     {
@@ -374,9 +427,8 @@ export function Header(app: App): HTMLElement {
       'aria-label': t('lesson.learn'),
       onclick: () => {
         if (app.lesson.active) app.lesson.stop();
-        // Nothing to build: say why instead.
-        else if (learnBtn.hasAttribute('aria-disabled')) app.toast(learnBtn.title, 5000);
-        else if (app.presetIndex != null) app.lesson.start(app.presetIndex);
+        else if (app.presetIndex != null && stepCount(app.presetIndex) > 0) app.lesson.start(app.presetIndex);
+        else openLearnMenu();
       },
     },
     icon('learn'),
@@ -386,16 +438,14 @@ export function Header(app: App): HTMLElement {
     const k = app.presetIndex;
     const preset = k != null ? PRESETS[k] : null;
     const active = app.lesson?.active ?? false;
-    const can = !!preset && lessonSteps(preset, store).length > 0;
+    const can = k != null && stepCount(k) > 0;
     learnBtn.setAttribute('aria-pressed', String(active));
-    learnBtn.toggleAttribute('aria-disabled', !can && !active);
+    learnBtn.toggleAttribute('aria-haspopup', !can && !active);
     learnBtn.title = active
       ? t('lesson.end')
-      : !preset
-        ? t('lesson.learn.none')
-        : can
-          ? t('lesson.learn.help', { name: presetTitle(preset, i18n.lang) })
-          : t('lesson.learn.start');
+      : can && preset
+        ? t('lesson.learn.help', { name: presetTitle(preset, i18n.lang) })
+        : t('lesson.learn.pick');
   };
   app.onPresetChange = renderLearn;
   renderLearn();

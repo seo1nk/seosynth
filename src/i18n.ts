@@ -184,8 +184,13 @@ const UI: Record<string, Pair> = {
   'cat.basic': ['きほん', 'Basics'],
   'lesson.learn': ['学ぶ', 'Learn'],
   'lesson.learn.help': ['「{name}」の作り方を、はじめの音から組み立てて学ぶ', 'Learn how "{name}" is made by building it from the plain starting sound'],
-  'lesson.learn.none': ['音色を選ぶと、その音の作り方を学べます', 'Choose a sound to learn how it is made'],
-  'lesson.learn.start': ['はじめの音は、すべての音色の出発点です。ほかの音色を選ぶと、その作り方を学べます', 'The plain saw is where every sound starts. Choose another sound to learn how it is made'],
+  'lesson.learn.pick': ['作り方を学ぶ音色を選ぶ', 'Choose a sound to learn how it is made'],
+  'lesson.pick.title': ['どの音の作り方を学びますか', 'Choose a sound to build'],
+  'lesson.pick.intro': ['はじめの音（ノコギリ波）から、1 ステップずつ組み立てられます。', 'Build any sound from the plain saw, one step at a time.'],
+  'lesson.pick.guided': ['おすすめ（解説つき）', 'Recommended (with notes)'],
+  'lesson.pick.more': ['ほかの音色（ステップの少ない順）', 'More sounds (shortest first)'],
+  'lesson.steps': ['{n} ステップ', '{n} steps'],
+  'lesson.guided': ['解説つき', 'With notes'],
   'lesson.intro.title': ['「{name}」を組み立てる', 'Build "{name}"'],
   'lesson.intro.body': [
     'はじめの音（ノコギリ波）から、{n} つのステップで「{name}」を作ります。それぞれのステップで、書いてある値にスライダーやスイッチを合わせましょう。合うと ✓ がつきます。迷ったら「まとめて設定」を押してください。',
@@ -369,8 +374,8 @@ const UI: Record<string, Pair> = {
   ],
   'tour.8.title': ['できた音を共有する', 'Share what you made'],
   'tour.8.body': [
-    '「共有」を押すと、この音色を再現できるリンクが作れます。左上の「音色」から、ほかの音も試せます。',
-    'Press Share to get a link that recreates this sound. Try other sounds from "Sound" at the top left.',
+    '「共有」を押すと、この音色を再現できるリンクが作れます。左上の「音色」でほかの音を試したり、「学ぶ」から音作りをゼロから組み立てたりできます。',
+    'Press Share to get a link that recreates this sound. Try other sounds from "Sound" at the top left, or press "Learn" to rebuild any sound from scratch.',
   ],
 
   // Serum 2 export

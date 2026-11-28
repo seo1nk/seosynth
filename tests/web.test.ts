@@ -106,6 +106,10 @@ test('tour and UI strings exist', () => {
     }
     for (const cat of CATEGORIES) assert.notEqual(t(`cat.${cat}`), `cat.${cat}`);
     assert.equal(t('tour.step', { n: 2, total: 8 }).includes('2'), true);
+    for (const key of ['lesson.learn.pick', 'lesson.pick.title', 'lesson.pick.intro', 'lesson.pick.guided', 'lesson.pick.more', 'lesson.guided']) {
+      assert.notEqual(t(key), key, `${lang}: ${key}`);
+    }
+    assert.ok(t('lesson.steps', { n: 3 }).includes('3'));
   }
 });
 

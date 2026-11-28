@@ -424,13 +424,6 @@ p {
 .learn[aria-pressed='true'] {
   background: var(--sound-soft);
 }
-.learn[aria-disabled] {
-  color: var(--muted);
-  border-color: var(--faint);
-}
-.learn[aria-disabled] .icon {
-  stroke: var(--faint);
-}
 .top-right {
   margin-left: auto;
   display: flex;
@@ -1642,9 +1635,12 @@ input[type='range'] {
 .play-settings .menu-title {
   padding-left: 0;
 }
+.popover:has(.sound-menu) {
+  max-width: min(620px, calc(100vw - 16px));
+}
 .sound-menu {
   display: grid;
-  grid-template-columns: repeat(2, minmax(236px, 1fr));
+  grid-template-columns: repeat(2, minmax(276px, 1fr));
   gap: 4px 12px;
   padding: 4px;
 }
@@ -1656,6 +1652,46 @@ input[type='range'] {
   margin: 6px 10px 2px;
   font-size: 0.7188rem;
   color: var(--muted);
+}
+.sound-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.sound-item-name {
+  min-width: 0;
+}
+.sound-steps {
+  flex: none;
+  font-size: 0.7188rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.sound-steps.guided {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--sound-soft);
+  color: var(--ink);
+  line-height: 1.5;
+}
+.menu-item[aria-current='true'] .sound-steps {
+  color: color-mix(in srgb, var(--paper) 82%, transparent);
+}
+.menu-item[aria-current='true'] .sound-steps.guided {
+  background: var(--sound);
+  color: var(--on-sound);
+}
+.learn-menu {
+  width: min(360px, calc(100vw - 24px));
+}
+.learn-intro {
+  padding: 0 10px 6px;
+  font-size: 0.7812rem;
+  color: var(--muted);
+  line-height: 1.55;
 }
 
 .dialog {
